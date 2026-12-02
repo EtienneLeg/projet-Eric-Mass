@@ -24,7 +24,7 @@ Comment les résultats sont fabriqués (pour savoir ce que l'algo peut ou non re
   - environ 1,5 % de négos exceptionnelles (énorme coup de chance ou de malchance), marquées exclue = oui ;
   - un output obtenu l'est souvent en échange d'une contrepartie (compromis), tirée parmi les
     contreparties plausibles pour ce type d'output ; réglé pour que les compromis représentent environ
-    la moitié des issues (« autant de compromis que de consensus + conflit », M. Mass).
+    la moitié des issues (repère : autant de compromis que de consensus + conflit).
 """
 import sys
 import numpy as np
