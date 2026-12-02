@@ -188,7 +188,7 @@ POIDS_NIVEAU = 1.0
 POIDS_MEME_FOURNISSEUR = 2.0
 
 # Contreparties proposées à la saisie d'une négo terminée (liste fermée, pour que l'outil puisse
-# compter les contreparties habituelles). À compléter avec M. Mass.                       [IMMÉDIAT]
+# compter les contreparties habituelles). À compléter avec le client.                     [IMMÉDIAT]
 CONTREPARTIES = ["engagement de volume", "durée de contrat plus longue", "paiement plus rapide",
                  "concession sur le prix", "acompte à la commande", "délais de livraison assouplis",
                  "commandes regroupées", "exclusivité accordée", "autre"]
@@ -230,10 +230,10 @@ FORCES = [
 ]
 
 # Questions posées dans l'interface pour chaque force, qui s'enchaînent selon les réponses
-# (demande de M. Mass, réunion du 16/11). Chaque chemin de réponses aboutit à une note de 1 à 5
+# (besoin exprimé à la réunion client du 16/11). Chaque chemin de réponses aboutit à une note de 1 à 5
 # (5 = favorable au négociateur) : le reste de l'outil utilise cette note, comme avant.
 # Format : {"question": texte, "reponses": [(réponse, note 1-5  OU  autre question au même format)]}
-# Textes et notes = PROPOSITION À VALIDER avec M. Mass : on peut les changer librement ici
+# Textes et notes = PROPOSITION À VALIDER avec le client : on peut les changer librement ici
 # (l'historique enregistre les notes, et le chemin de réponses pour information).          [IMMÉDIAT]
 QUESTIONS_FORCES = {
     "force_fournisseur": {
