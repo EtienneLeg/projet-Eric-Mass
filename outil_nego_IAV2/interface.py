@@ -30,6 +30,10 @@ FICHIER_MODELE = os.path.join(DOSSIER, "modele_nego.pkl")
 CATS = algo.CATEGORIES
 SYMBOLE = {"consensus": "●", "compromis": "◐", "conflit": "○"}
 COULEUR = {"consensus": "#2e7d32", "compromis": "#ef6c00", "conflit": "#c62828"}
+# Gris lisible sur fond clair comme sur fond sombre (mode sombre de macOS)
+GRIS = "#8a8a8a"
+# Zones de texte : fond ET couleur du texte imposés, sinon le texte est blanc sur fond clair en mode sombre
+STYLE_TEXTE = {"background": "#f6f6f6", "foreground": "#1e1e1e", "insertbackground": "#1e1e1e"}
 
 
 def pct(x):
@@ -42,6 +46,16 @@ def resume_arguments(args, contreparties=None):
 
 
 AUCUNE = "— aucune —"
+
+
+def texte_contrepartie_principale(o):
+    """Contrepartie la plus fréquente pour le tableau (« engagement de volume (52%, 13 cas) ») ;
+    les autres sont visibles par double-clic sur la ligne."""
+    if not o["contreparties"]:
+        return "—"
+    cp, part, nb = o["contreparties"][0]
+    autres = len(o["contreparties"]) - 1
+    return f"{cp} ({part:.0%}, {nb} cas)" + (f" +{autres}" if autres else "")
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +195,7 @@ class ContexteForces(ttk.LabelFrame):
     réponses (QUESTIONS_FORCES dans reglages.py). Chaque chemin complet donne une note de 1 à 5
     (5 = favorable pour vous), utilisée par l'algorithme comme avant."""
 
-    def __init__(self, parent, largeur_texte=360):
+    def __init__(self, parent, largeur_texte=330):
         super().__init__(parent, text="Rapport de force", padding=8)
         self.largeur = largeur_texte
         self.var_actif = tk.BooleanVar(value=True)
@@ -197,7 +211,7 @@ class ContexteForces(ttk.LabelFrame):
             entete.pack(fill="x")
             ttk.Label(entete, text=nom, font=("TkDefaultFont", 10, "bold")).pack(side="left")
             var_note = tk.StringVar()
-            ttk.Label(entete, textvariable=var_note, foreground="#555").pack(side="right")
+            ttk.Label(entete, textvariable=var_note, foreground=GRIS).pack(side="right")
             corps = ttk.Frame(cadre)
             corps.pack(fill="x")
             self.cadres[col] = (corps, var_note)
@@ -218,7 +232,7 @@ class ContexteForces(ttk.LabelFrame):
         etat = "readonly" if self.var_actif.get() else "disabled"
         if self.fixees[col] is not None and not self.chemins[col]:
             ttk.Label(corps, text=f"Note reprise telle quelle : {self.fixees[col]}/5 (assistant IA ou négo "
-                                  "déjà enregistrée).", foreground="#555", wraplength=self.largeur).pack(anchor="w")
+                                  "déjà enregistrée).", foreground=GRIS, wraplength=self.largeur).pack(anchor="w")
             ttk.Button(corps, text="Répondre aux questions", command=lambda c=col: self.repondre(c),
                        state="normal" if self.var_actif.get() else "disabled").pack(anchor="w")
             var_note.set(f"note {self.fixees[col]}/5")
@@ -380,7 +394,7 @@ class ColonneDefilante(ttk.Frame):
     """Cadre avec barre de défilement verticale (pour la colonne du contexte, qui peut être haute).
     Mettre les éléments dans self.interieur."""
 
-    def __init__(self, parent, largeur=420):
+    def __init__(self, parent, largeur=380):
         super().__init__(parent)
         self.canevas = tk.Canvas(self, width=largeur, highlightthickness=0)
         barre = ttk.Scrollbar(self, orient="vertical", command=self.canevas.yview)
@@ -572,8 +586,8 @@ class Application(ttk.Frame):
         droite = ttk.Frame(f)
         droite.pack(side="left", fill="both", expand=True)
         ttk.Label(droite, text="Outputs recherchés, par ordre de priorité (le plus important en haut), avec la "
-                               "catégorie que tu prévois (ta prévision ne change pas le risque calculé) :"
-                  ).pack(anchor="w")
+                               "catégorie que tu prévois (ta prévision ne change pas le risque calculé) :",
+                  wraplength=900, justify="left").pack(anchor="w")
         self.ed_estimer = EditeurArguments(droite)
         self.ed_estimer.pack(fill="x", pady=4)
         self.ed_estimer.definir([("planning de livraison partagé", "consensus"),
@@ -592,8 +606,8 @@ class Application(ttk.Frame):
                     command=self.changer_seuil).pack(side="left")
         ttk.Label(ligne, text="%   (la ligne se place avant le premier output qui dépasse ce risque)").pack(side="left")
 
-        self.txt_resultat = tk.Text(droite, height=9, wrap="word", relief="flat", background="#f6f6f6",
-                                    font="TkDefaultFont")
+        self.txt_resultat = tk.Text(droite, height=9, wrap="word", relief="flat", font="TkDefaultFont",
+                                    **STYLE_TEXTE)
         self.txt_resultat.pack(fill="x", pady=4)
         self.txt_resultat.tag_configure("alerte", foreground="#b26a00")
         self.txt_resultat.tag_configure("gras", font=("TkDefaultFont", 10, "bold"))
@@ -602,16 +616,18 @@ class Application(ttk.Frame):
         self.txt_resultat.tag_configure("discret", foreground="#777777")
         self.txt_resultat.configure(state="disabled")
 
-        self.tab_outputs = self.tableau(droite, [("n", "N°", 30), ("output", "Output recherché", 185),
-                                                 ("cons", "Consensus", 78), ("comp", "Compromis", 82),
-                                                 ("conf", "Conflit", 62), ("issue", "Issue probable", 98),
-                                                 ("cp", "Contreparties habituelles", 230),
-                                                 ("pos", "Position", 165),
+        self.tab_outputs = self.tableau(droite, [("n", "N°", 28), ("output", "Output recherché", 202),
+                                                 ("cons", "Consensus", 76), ("comp", "Compromis", 80),
+                                                 ("conf", "Conflit", 58), ("issue", "Issue probable", 96),
+                                                 ("cp", "Contrepartie principale", 204),
+                                                 ("pos", "Position", 170),
                                                  ("fourn", "Déjà avec ce fournisseur", 260)], hauteur=8, etirer="cp")
+        # double-clic sur un output : toutes ses contreparties, historique avec le fournisseur, nombre d'exemples
+        self.tab_outputs.bind("<Double-1>", self.detail_output)
         self.colonnes_sans_fourn = ("n", "output", "cons", "comp", "conf", "issue", "cp", "pos")
         self.tab_outputs.configure(displaycolumns=self.colonnes_sans_fourn)
         for tag, couleur in (("pousser", "#2e7d32"), ("bloquant", "#c62828"), ("eleve", "#c62828"),
-                             ("apres", "#777777"), ("ligne", "#000000")):
+                             ("apres", GRIS), ("ligne", "#000000")):
             self.tab_outputs.tag_configure(tag, foreground=couleur)
         self.tab_outputs.tag_configure("ligne", background="#e0e0e0")
 
@@ -689,7 +705,9 @@ class Application(ttk.Frame):
                                 "semblables (3 plus récents).\n", "discret")
         e = r["equilibre"]
         t.insert("end", f"Ta liste : {e['compromis']} compromis pour {e['consensus + conflit']} consensus + conflit "
-                        "(repère de M. Mass : à peu près autant de compromis que de consensus + conflit).\n",
+                        "(repère : à peu près autant de compromis que de consensus + conflit).\n",
+                 "discret")
+        t.insert("end", "Double-clic sur un output du tableau : toutes ses contreparties habituelles et son détail.\n",
                  "discret")
         peu = [o["texte"] for o in outs if not o["fiable"]]
         if peu:
@@ -703,9 +721,9 @@ class Application(ttk.Frame):
         for i, o in enumerate(outs):
             if i == ligne:
                 self.ligne_jusquici(r)
-            self.tab_outputs.insert("", "end", values=(
+            self.tab_outputs.insert("", "end", iid=f"out_{i}", values=(
                 o["rang"], f"{SYMBOLE[o['categorie']]} {o['texte']}", pct(o["consensus"]),
-                pct(o["compromis"]), pct(o["conflit"]), o["issue_probable"], algo.texte_contreparties(o),
+                pct(o["compromis"]), pct(o["conflit"]), o["issue_probable"], texte_contrepartie_principale(o),
                 o["position"] + ("" if o["fiable"] else " ⚠"), algo.texte_avec_fournisseur_court(o)),
                 tags=(POSITION_TAG[o["position"]],))
         if ligne == n:
@@ -726,6 +744,25 @@ class Application(ttk.Frame):
                                                        texte_contexte(p),
                                                        resume_arguments(p["arguments"], p.get("contreparties"))))
 
+    def detail_output(self, event=None):
+        """Fenêtre de détail d'un output (double-clic dans le tableau du résultat)."""
+        if not self.derniere:
+            return
+        ligne = self.tab_outputs.identify_row(event.y) if event is not None else ""
+        if not ligne.startswith("out_"):
+            return
+        nego, r = self.derniere
+        o = r["outputs"][int(ligne[4:])]
+        lignes = [f"{o['rang']}. {o['texte']}  (catégorie prévue : {o['categorie']})", "",
+                  f"Consensus {pct(o['consensus'])} · compromis {pct(o['compromis'])} · conflit {pct(o['conflit'])}",
+                  f"Issue probable : {o['issue_probable']} · position : {o['position']}",
+                  f"Outputs semblables utilisés : {o['nb_semblables']}"
+                  + ("" if o["fiable"] else "  (peu d'exemples : estimation proche de la moyenne)"), "",
+                  "Contreparties habituelles : " + algo.texte_contreparties(o)]
+        if o.get("avec_fournisseur"):
+            lignes.append(f"Déjà avec {r['fournisseur']} : " + algo.texte_avec_fournisseur(o))
+        messagebox.showinfo("Détail de l'output", "\n".join(lignes))
+
     def ligne_jusquici(self, r):
         self.tab_outputs.insert("", "end", values=("", "──────── jusqu'ici ────────", "", "", "", "", "",
                                                    f"seuil de conflit : {pct(r['seuil'])}", ""), tags=("ligne",))
@@ -739,7 +776,7 @@ class Application(ttk.Frame):
         droite.pack(side="left", fill="both", expand=True)
         ttk.Button(droite, text="Reprendre les outputs et le contexte de la dernière préparation",
                    command=self.reprendre_estimation).pack(anchor="w")
-        ttk.Label(droite, wraplength=800, justify="left", foreground="#555", text=(
+        ttk.Label(droite, wraplength=800, justify="left", foreground=GRIS, text=(
             "Outputs dans l'ordre où ils ont été négociés. Indique combien ont été obtenus (dans l'ordre) : l'output "
             "suivant est celui qui a bloqué (conflit). Pour chaque output obtenu en échange de quelque chose "
             "(compromis), sélectionne-le et choisis la contrepartie concédée.")).pack(anchor="w", pady=(6, 0))
@@ -763,7 +800,7 @@ class Application(ttk.Frame):
         self.var_exclue = tk.BooleanVar(value=False)
         ttk.Checkbutton(droite, variable=self.var_exclue, text="Négo exceptionnelle : la garder dans l'historique "
                         "mais ne pas s'en servir pour estimer").pack(anchor="w", pady=(6, 0))
-        ttk.Label(droite, foreground="#555", text="Période : si elle n'est pas choisie, elle est déduite de la date."
+        ttk.Label(droite, foreground=GRIS, text="Période : si elle n'est pas choisie, elle est déduite de la date."
                   ).pack(anchor="w")
         ttk.Button(droite, text="Ajouter à l'historique", command=self.ajouter).pack(anchor="w", pady=8)
         self.var_msg_ajout = tk.StringVar()
@@ -869,7 +906,7 @@ class Application(ttk.Frame):
                    command=self.basculer_exclusion).pack(side="right")
         self.var_stats = tk.StringVar()
         ttk.Label(barre, textvariable=self.var_stats).pack(side="left", padx=12)
-        ttk.Label(f, foreground="#555", text="Négo exclue : exceptionnelle, gardée dans l'historique mais pas "
+        ttk.Label(f, foreground=GRIS, text="Négo exclue : exceptionnelle, gardée dans l'historique mais pas "
                                              "utilisée pour estimer (ni pour les contreparties, ni pour l'évaluation)."
                   ).pack(anchor="w", pady=(4, 0))
         self.tab_hist = self.tableau(f, [("nego", "Négo", 60), ("date", "Date", 90), ("excl", "Exclue", 55),
@@ -1084,7 +1121,7 @@ class Application(ttk.Frame):
         cadre2 = ttk.LabelFrame(f, text="2. Expliquer la dernière préparation (onglet Préparer une négo)", padding=8)
         cadre2.pack(fill="both", expand=True, pady=4)
         ttk.Button(cadre2, text="Expliquer avec l'IA", command=self.expliquer_ia).pack(anchor="w")
-        self.txt_explication = tk.Text(cadre2, height=8, wrap="word", relief="flat", background="#f6f6f6")
+        self.txt_explication = tk.Text(cadre2, height=8, wrap="word", relief="flat", **STYLE_TEXTE)
         self.txt_explication.pack(fill="both", expand=True, pady=4)
         self.txt_explication.tag_configure("alerte", foreground="#b26a00")
         self.txt_explication.configure(state="disabled")
